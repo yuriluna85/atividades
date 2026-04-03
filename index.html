@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Board — Comunicação IFBaiano</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green: #3B6D11;
+      --green-mid: #639922;
+      --green-light: #EAF3DE;
+      --green-dark: #27500A;
+      --red: #A32D2D;
+      --red-mid: #E24B4A;
+      --red-light: #FCEBEB;
+      --bg: #F5F5F2;
+      --surface: #FFFFFF;
+      --surface-2: #F0EFE8;
+      --border: rgba(0,0,0,0.10);
+      --border-hover: rgba(59,109,17,0.35);
+      --text: #1C1C1A;
+      --muted: #6B6B67;
+      --hint: #A0A09A;
+      --font: 'DM Sans', sans-serif;
+      --mono: 'DM Mono', monospace;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-card: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    /* ─── TOPBAR ─── */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; height: 58px;
+      box-shadow: var(--shadow);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 14px; }
+    .if-logo {
+      width: 36px; height: 36px; border-radius: 9px;
+      background: var(--green); display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 600; font-size: 13px; letter-spacing: 0.03em;
+      flex-shrink: 0;
+    }
+    .if-dot {
+      width: 9px; height: 9px; border-radius: 50%; background: var(--red-mid);
+      position: absolute; top: -2px; right: -2px;
+    }
+    .logo-wrap { position: relative; }
+    .board-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .board-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .divider-v { width: 1px; height: 28px; background: var(--border); margin: 0 4px; }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      font-family: var(--font); font-size: 12px; font-weight: 500;
+      padding: 7px 16px; border-radius: 8px; cursor: pointer; transition: all 0.15s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+    }
+    .btn-ghost:hover { border-color: var(--border-hover); color: var(--green); background: var(--green-light); }
+    .btn-primary {
+      border: none; background: var(--green); color: white;
+    }
+    .btn-primary:hover { background: var(--green-dark); }
+
+    /* ─── STATS BAR ─── */
+    .statsbar {
+      display: flex; gap: 10px; padding: 14px 24px 0; flex-wrap: wrap;
+    }
+    .stat-chip {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 14px; font-size: 12px; color: var(--muted);
+      box-shadow: var(--shadow);
+    }
+    .stat-chip strong { color: var(--text); font-weight: 600; margin-left: 4px; }
+    .stat-chip.green { border-color: rgba(59,109,17,0.25); background: var(--green-light); color: var(--green); }
+    .stat-chip.green strong { color: var(--green-dark); }
+    .stat-chip.red { border-color: rgba(163,45,45,0.2); background: var(--red-light); color: var(--red); }
+    .stat-chip.red strong { color: var(--red); }
+
+    /* ─── FILTERS ─── */
+    .filters {
+      display: flex; gap: 8px; padding: 12px 24px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .filter-tag {
+      font-size: 12px; padding: 5px 14px; border-radius: 20px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      transition: all 0.15s; font-family: var(--font); font-weight: 500;
+    }
+    .filter-tag:hover { border-color: var(--border-hover); color: var(--green); }
+    .filter-tag.active { background: var(--green); border-color: var(--green); color: white; }
+
+    /* ─── BOARD ─── */
+    .board-wrap { padding: 18px 24px 40px; overflow-x: auto; }
+    .board {
+      display: flex; gap: 14px; align-items: flex-start; min-height: 60vh;
+    }
+
+    /* ─── COLUMNS ─── */
+    .col {
+      min-width: 248px; max-width: 248px; flex-shrink: 0;
+      background: var(--surface-2);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      animation: fadeIn 0.3s ease both;
+    }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(6px); } to { opacity:1; transform: none; } }
+    .col:nth-child(1) { animation-delay: 0s; }
+    .col:nth-child(2) { animation-delay: 0.07s; }
+    .col:nth-child(3) { animation-delay: 0.14s; }
+    .col:nth-child(4) { animation-delay: 0.21s; }
+    .col:nth-child(5) { animation-delay: 0.28s; }
+
+    .col-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding: 0 2px;
+    }
+    .col-title-wrap { display: flex; align-items: center; gap: 8px; }
+    .col-bar { width: 4px; height: 18px; border-radius: 3px; flex-shrink: 0; }
+    .col-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .col-count {
+      font-size: 11px; padding: 2px 8px; border-radius: 20px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+      font-family: var(--mono);
+    }
+    .col-add-btn {
+      width: 24px; height: 24px; border-radius: 6px;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .col-add-btn:hover { border-color: var(--border-hover); color: var(--green); background: var(--green-light); }
+
+    .cards-list { display: flex; flex-direction: column; gap: 8px; min-height: 20px; }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      box-shadow: var(--shadow-card);
+    }
+    .card:hover {
+      border-color: var(--border-hover);
+      box-shadow: 0 4px 14px rgba(59,109,17,0.10);
+      transform: translateY(-1px);
+    }
+    .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; margin-bottom: 7px; }
+    .card-tag {
+      font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 20px;
+      white-space: nowrap; font-family: var(--mono);
+    }
+    .tag-social { background: #E6F1FB; color: #185FA5; }
+    .tag-site { background: #EAF3DE; color: #3B6D11; }
+    .tag-evento { background: #FAEEDA; color: #854F0B; }
+    .tag-live { background: #FCEBEB; color: #A32D2D; }
+    .tag-reuniao { background: #EEEDFE; color: #3C3489; }
+    .tag-calendar { background: #FBEAF0; color: #72243E; }
+    .tag-design { background: #E1F5EE; color: #085041; }
+
+    .card-prio { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 3px; }
+    .p-alta { background: #E24B4A; }
+    .p-media { background: #EF9F27; }
+    .p-baixa { background: #639922; }
+
+    .card-title { font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.45; }
+    .card-desc { font-size: 11px; color: var(--muted); margin-top: 5px; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .card-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+    .card-date { font-size: 11px; color: var(--hint); font-family: var(--mono); }
+    .card-date.urgent { color: var(--red); font-weight: 500; }
+    .card-avatar {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--green-mid); color: white;
+      font-size: 9px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .add-card-btn {
+      width: 100%; margin-top: 10px; padding: 8px;
+      border-radius: 8px; border: 1px dashed var(--border);
+      background: transparent; color: var(--hint); cursor: pointer;
+      font-family: var(--font); font-size: 12px; transition: all 0.15s;
+    }
+    .add-card-btn:hover { border-color: var(--green-mid); color: var(--green); background: var(--green-light); }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.40); z-index: 200;
+      align-items: center; justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      width: 420px; max-width: 95vw; padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+      animation: popIn 0.2s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes popIn { from { opacity:0; transform: scale(0.93); } to { opacity:1; transform: none; } }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .modal-title { font-size: 16px; font-weight: 600; color: var(--text); }
+    .modal-close {
+      width: 28px; height: 28px; border-radius: 7px;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+      cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .modal-close:hover { background: var(--red-light); color: var(--red); border-color: rgba(163,45,45,0.2); }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%; padding: 9px 12px; font-size: 13px; font-family: var(--font);
+      border: 1px solid var(--border); border-radius: 8px;
+      background: var(--bg); color: var(--text); outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus { border-color: var(--green-mid); }
+    .form-group textarea { resize: vertical; height: 80px; line-height: 1.5; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .modal-footer { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+    .btn-delete {
+      font-family: var(--font); font-size: 12px; font-weight: 500;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer;
+      border: 1px solid rgba(163,45,45,0.25); background: var(--red-light); color: var(--red);
+      margin-right: auto;
+    }
+    .btn-delete:hover { background: #F7C1C1; }
+    .btn-cancel-m {
+      font-family: var(--font); font-size: 12px; font-weight: 500;
+      padding: 8px 16px; border-radius: 8px; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--muted);
+    }
+    .btn-save-m {
+      font-family: var(--font); font-size: 12px; font-weight: 600;
+      padding: 8px 20px; border-radius: 8px; cursor: pointer;
+      border: none; background: var(--green); color: white; transition: background 0.15s;
+    }
+    .btn-save-m:hover { background: var(--green-dark); }
+
+    /* ─── EMPTY STATE ─── */
+    .empty-state {
+      text-align: center; padding: 30px 10px; color: var(--hint); font-size: 12px; line-height: 1.6;
+    }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--hint); }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: var(--green-dark); color: white;
+      padding: 10px 22px; border-radius: 20px; font-size: 13px; font-weight: 500;
+      opacity: 0; pointer-events: none; transition: all 0.3s; z-index: 300;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-wrap">
+      <div class="if-logo">IF</div>
+      <div class="if-dot"></div>
+    </div>
+    <div class="divider-v"></div>
+    <div>
+      <div class="board-title">Comunicação IFBaiano</div>
+      <div class="board-sub">Setor de Comunicação</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <button class="btn btn-ghost" onclick="openNewCardModal(null)">filtrar por data</button>
+    <button class="btn btn-primary" onclick="openNewCardModal(null)">+ novo card</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="statsbar" id="statsBar"></div>
+
+<!-- FILTERS -->
+<div class="filters" id="filterBar">
+  <button class="filter-tag active" data-cat="todos" onclick="setFilter(this,'todos')">todos</button>
+  <button class="filter-tag" data-cat="social" onclick="setFilter(this,'social')">redes sociais</button>
+  <button class="filter-tag" data-cat="site" onclick="setFilter(this,'site')">site institucional</button>
+  <button class="filter-tag" data-cat="live" onclick="setFilter(this,'live')">lives / streaming</button>
+  <button class="filter-tag" data-cat="evento" onclick="setFilter(this,'evento')">eventos</button>
+  <button class="filter-tag" data-cat="reuniao" onclick="setFilter(this,'reuniao')">reuniões</button>
+  <button class="filter-tag" data-cat="calendar" onclick="setFilter(this,'calendar')">calendário</button>
+  <button class="filter-tag" data-cat="design" onclick="setFilter(this,'design')">design</button>
+</div>
+
+<!-- BOARD -->
+<div class="board-wrap">
+  <div class="board" id="board"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">novo card</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label>título</label>
+      <input type="text" id="cardTitle" placeholder="Ex: Post Dia do Professor" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>categoria</label>
+        <select id="cardCat">
+          <option value="social">redes sociais</option>
+          <option value="site">site institucional</option>
+          <option value="live">lives / streaming</option>
+          <option value="evento">eventos</option>
+          <option value="reuniao">reuniões</option>
+          <option value="calendar">calendário</option>
+          <option value="design">design</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>prioridade</label>
+        <select id="cardPrio">
+          <option value="alta">🔴 alta</option>
+          <option value="media" selected>🟡 média</option>
+          <option value="baixa">🟢 baixa</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>coluna</label>
+        <select id="cardCol"></select>
+      </div>
+      <div class="form-group">
+        <label>data</label>
+        <input type="date" id="cardDate" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>descrição</label>
+      <textarea id="cardDesc" placeholder="Detalhes da atividade..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-delete" id="btnDelete" onclick="deleteCard()" style="display:none">excluir</button>
+      <button class="btn-cancel-m" onclick="closeModal()">cancelar</button>
+      <button class="btn-save-m" onclick="saveCard()">salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const COLS = [
+    { id:'backlog',   title:'backlog',       color:'#888780' },
+    { id:'fazendo',   title:'em andamento',  color:'#3B6D11' },
+    { id:'revisao',   title:'revisão',       color:'#854F0B' },
+    { id:'agendado',  title:'agendado',      color:'#533AB7' },
+    { id:'concluido', title:'concluído',     color:'#185FA5' },
+  ];
+
+  const TAGS = {
+    social:   { label:'redes sociais', cls:'tag-social' },
+    site:     { label:'site',          cls:'tag-site' },
+    evento:   { label:'evento',        cls:'tag-evento' },
+    live:     { label:'live',          cls:'tag-live' },
+    reuniao:  { label:'reunião',       cls:'tag-reuniao' },
+    calendar: { label:'calendário',    cls:'tag-calendar' },
+    design:   { label:'design',        cls:'tag-design' },
+  };
+
+  let cards = [
+    { id:1, title:'Card aniversário do IFBaiano', col:'fazendo', cat:'social', prio:'alta', date:'2025-04-10', desc:'Arte para Instagram e Facebook' },
+    { id:2, title:'Post semana do meio ambiente', col:'backlog', cat:'social', prio:'media', date:'2025-06-05', desc:'' },
+    { id:3, title:'Live vestibular 2025.2', col:'agendado', cat:'live', prio:'alta', date:'2025-04-18', desc:'Transmissão ao vivo pelo YouTube' },
+    { id:4, title:'Notícia inauguração laboratório', col:'fazendo', cat:'site', prio:'media', date:'2025-04-08', desc:'Publicar no portal institucional' },
+    { id:5, title:'Reunião pauta abril', col:'concluido', cat:'reuniao', prio:'baixa', date:'2025-04-02', desc:'' },
+    { id:6, title:'Banner Dia do Trabalhador', col:'backlog', cat:'design', prio:'media', date:'2025-05-01', desc:'Arte 1080x1080 para feed' },
+    { id:7, title:'Calendário festivo maio', col:'revisao', cat:'calendar', prio:'alta', date:'2025-04-20', desc:'Levantar todas as datas comemorativas do mês' },
+    { id:8, title:'Cobertura Evento CONNEPI', col:'agendado', cat:'evento', prio:'alta', date:'2025-10-20', desc:'Fotos, vídeos e stories ao vivo' },
+    { id:9, title:'Reels formatura 2024.2', col:'revisao', cat:'social', prio:'media', date:'2025-04-15', desc:'' },
+    { id:10, title:'Atualizar página de cursos', col:'backlog', cat:'site', prio:'baixa', date:'', desc:'' },
+  ];
+
+  let nextId = 11;
+  let activeFilter = 'todos';
+  let editingCardId = null;
+
+  function getInitials(title) {
+    const w = title.trim().split(' ');
+    return w.length >= 2 ? (w[0][0] + w[1][0]).toUpperCase() : title.slice(0,2).toUpperCase();
+  }
+
+  function fmtDate(d) {
+    if (!d) return '';
+    const dt = new Date(d + 'T12:00:00');
+    return dt.toLocaleDateString('pt-BR', { day:'2-digit', month:'short' });
+  }
+
+  function isUrgent(d) {
+    if (!d) return false;
+    const diff = (new Date(d + 'T12:00:00') - new Date()) / 86400000;
+    return diff <= 3;
+  }
+
+  function filteredCards(colId) {
+    return cards.filter(c => c.col === colId && (activeFilter === 'todos' || c.cat === activeFilter));
+  }
+
+  function renderStats() {
+    const total = cards.length;
+    const alta = cards.filter(c=>c.prio==='alta').length;
+    const concluido = cards.filter(c=>c.col==='concluido').length;
+    const fazendo = cards.filter(c=>c.col==='fazendo').length;
+    document.getElementById('statsBar').innerHTML = `
+      <div class="stat-chip">total de cards<strong>${total}</strong></div>
+      <div class="stat-chip red">alta prioridade<strong>${alta}</strong></div>
+      <div class="stat-chip green">concluídos<strong>${concluido}</strong></div>
+      <div class="stat-chip">em andamento<strong>${fazendo}</strong></div>
+    `;
+  }
+
+  function renderBoard() {
+    renderStats();
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+
+    COLS.forEach(col => {
+      const colCards = filteredCards(col.id);
+      const colEl = document.createElement('div');
+      colEl.className = 'col';
+
+      colEl.innerHTML = `
+        <div class="col-header">
+          <div class="col-title-wrap">
+            <div class="col-bar" style="background:${col.color}"></div>
+            <span class="col-title">${col.title}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="col-count">${colCards.length}</span>
+            <button class="col-add-btn" onclick="openNewCardModal('${col.id}')" title="adicionar card">+</button>
+          </div>
+        </div>
+        <div class="cards-list" id="col-${col.id}">
+          ${colCards.length === 0 ? '<div class="empty-state">sem cards aqui</div>' : ''}
+        </div>
+        <button class="add-card-btn" onclick="openNewCardModal('${col.id}')">+ adicionar card</button>
+      `;
+
+      board.appendChild(colEl);
+
+      const list = colEl.querySelector(`#col-${col.id}`);
+      colCards.forEach(card => {
+        const tag = TAGS[card.cat] || { label:card.cat, cls:'tag-social' };
+        const urgent = isUrgent(card.date);
+        const cardEl = document.createElement('div');
+        cardEl.className = 'card';
+        cardEl.innerHTML = `
+          <div class="card-top">
+            <span class="card-tag ${tag.cls}">${tag.label}</span>
+            <span class="card-prio p-${card.prio}" title="prioridade ${card.prio}"></span>
+          </div>
+          <div class="card-title">${card.title}</div>
+          ${card.desc ? `<div class="card-desc">${card.desc}</div>` : ''}
+          <div class="card-meta">
+            <span class="card-date ${urgent ? 'urgent' : ''}">${fmtDate(card.date)}${urgent && card.date ? ' ⚠' : ''}</span>
+            <div class="card-avatar">${getInitials(card.title)}</div>
+          </div>
+        `;
+        cardEl.onclick = () => openEditCardModal(card.id);
+        list.appendChild(cardEl);
+      });
+    });
+
+    populateColSelect(null);
+  }
+
+  function populateColSelect(selectedCol) {
+    const sel = document.getElementById('cardCol');
+    if (!sel) return;
+    sel.innerHTML = COLS.map(c => `<option value="${c.id}" ${c.id === selectedCol ? 'selected' : ''}>${c.title}</option>`).join('');
+  }
+
+  function setFilter(el, cat) {
+    activeFilter = cat;
+    document.querySelectorAll('.filter-tag').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderBoard();
+  }
+
+  function openNewCardModal(colId) {
+    editingCardId = null;
+    document.getElementById('modalTitle').textContent = 'novo card';
+    document.getElementById('cardTitle').value = '';
+    document.getElementById('cardDesc').value = '';
+    document.getElementById('cardDate').value = '';
+    document.getElementById('cardPrio').value = 'media';
+    document.getElementById('cardCat').value = 'social';
+    document.getElementById('btnDelete').style.display = 'none';
+    populateColSelect(colId || 'backlog');
+    document.getElementById('modalOverlay').classList.add('open');
+    setTimeout(() => document.getElementById('cardTitle').focus(), 100);
+  }
+
+  function openEditCardModal(id) {
+    const card = cards.find(c => c.id === id);
+    if (!card) return;
+    editingCardId = id;
+    document.getElementById('modalTitle').textContent = 'editar card';
+    document.getElementById('cardTitle').value = card.title;
+    document.getElementById('cardDesc').value = card.desc || '';
+    document.getElementById('cardDate').value = card.date || '';
+    document.getElementById('cardPrio').value = card.prio;
+    document.getElementById('cardCat').value = card.cat;
+    document.getElementById('btnDelete').style.display = 'block';
+    populateColSelect(card.col);
+    document.getElementById('modalOverlay').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').classList.remove('open');
+  }
+
+  function saveCard() {
+    const title = document.getElementById('cardTitle').value.trim();
+    if (!title) { document.getElementById('cardTitle').focus(); return; }
+    const data = {
+      title,
+      cat: document.getElementById('cardCat').value,
+      col: document.getElementById('cardCol').value,
+      prio: document.getElementById('cardPrio').value,
+      date: document.getElementById('cardDate').value,
+      desc: document.getElementById('cardDesc').value.trim(),
+    };
+    if (editingCardId) {
+      Object.assign(cards.find(c => c.id === editingCardId), data);
+      showToast('Card atualizado!');
+    } else {
+      cards.push({ id: nextId++, ...data });
+      showToast('Card criado!');
+    }
+    closeModal();
+    renderBoard();
+  }
+
+  function deleteCard() {
+    if (!editingCardId) return;
+    if (!confirm('Deseja excluir este card?')) return;
+    cards = cards.filter(c => c.id !== editingCardId);
+    closeModal();
+    renderBoard();
+    showToast('Card excluído.');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  document.getElementById('modalOverlay').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  renderBoard();
+</script>
+</body>
+</html>
